@@ -6,7 +6,8 @@ import { hashToken } from "./token.ts";
 
 /**
  * Lets a request through only if it has the token of an active session. The
- * next handlers find the hash of that token in `res.locals.tokenHash`.
+ * next handlers find the hash of that token in `res.locals.tokenHash` and the id
+ * of the employee in `res.locals.employeeId`.
  */
 export function requireSession(db: AppDatabase): RequestHandler {
   return (req, res, next) => {
@@ -32,6 +33,7 @@ export function requireSession(db: AppDatabase): RequestHandler {
       return;
     }
     res.locals.tokenHash = session.tokenHash;
+    res.locals.employeeId = session.employeeId;
     next();
   };
 }

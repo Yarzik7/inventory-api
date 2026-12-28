@@ -4,11 +4,13 @@ import express, {
   Router,
 } from "express";
 import type { AppDatabase } from "../db/database.ts";
+import { parseId } from "../ids.ts";
 import {
   InvalidProductError,
   parseNewProduct,
   parseProductChanges,
 } from "./fields.ts";
+import { listMovements } from "./movements.ts";
 import {
   changeProduct,
   createProduct,
@@ -58,6 +60,10 @@ export function createProductsRouter(db: AppDatabase): Router {
       sendProductNotFound(res);
     } else if (result === "sku-taken") {
       sendSkuTaken(res, changes.sku);
+    } else if (result === "has-movements") {
+      res.status(409).json({
+        error: "The unit of a product with movements cannot change",
+      });
     } else {
       res.json(result);
     }
@@ -65,22 +71,36 @@ export function createProductsRouter(db: AppDatabase): Router {
 
   router.delete("/products/:id", (req, res) => {
     const id = parseId(req.params.id);
-    if (id === undefined || !deleteProduct(db, id)) {
+    const result = id === undefined ? "not-found" : deleteProduct(db, id);
+    if (result === "not-found") {
+      sendProductNotFound(res);
+    } else if (result === "has-movements") {
+      res
+        .status(409)
+        .json({ error: "A product with movements cannot be deleted" });
+    } else {
+      res.status(204).end();
+    }
+  });
+
+  router.get("/products/:id/movements", (req, res) => {
+    const id = parseId(req.params.id);
+    if (id === undefined || !findProduct(db, id)) {
       sendProductNotFound(res);
       return;
     }
-    res.status(204).end();
+    const { before } = req.query;
+    const beforeId = typeof before === "string" ? parseId(before) : undefined;
+    if (before !== undefined && beforeId === undefined) {
+      res.status(400).json({ error: '"before" must be a document number' });
+      return;
+    }
+    res.json(listMovements(db, id, beforeId));
   });
 
   router.use(invalidProductHandler);
 
   return router;
-}
-
-/** Returns undefined if the text is not a valid id. */
-function parseId(text: string): number | undefined {
-  const id = /^[1-9][0-9]*$/.test(text) ? Number(text) : undefined;
-  return Number.isSafeInteger(id) ? id : undefined;
 }
 
 function sendProductNotFound(res: Response): void {

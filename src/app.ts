@@ -1,5 +1,6 @@
 import express, { type Express } from "express";
 import type { AppDatabase } from "./db/database.ts";
+import { createDocumentsRouter } from "./documents/router.ts";
 import { registerErrorHandlers } from "./errors.ts";
 import { createHealthRouter } from "./health/router.ts";
 import { createProductsRouter } from "./products/router.ts";
@@ -17,6 +18,7 @@ export function createApp(db: AppDatabase): Express {
   app.use(requireSession(db));
   app.use(createLogoutRouter(db));
   app.use(createProductsRouter(db));
+  app.use(createDocumentsRouter(db));
 
   registerErrorHandlers(app);
 

@@ -1,6 +1,6 @@
 # Inventory API
 
-Inventory management API for a small shop. Employees can log in and manage the products of the shop. Stock cannot be recorded yet, so the stock level of every product is 0.
+Inventory management API for a small shop. Employees can log in, manage the products of the shop and record receipts, which increase the stock levels. Products going out of stock cannot be recorded yet.
 
 Stack: TypeScript, Express, Drizzle ORM, SQLite.
 
@@ -152,8 +152,8 @@ A product looks like this in all responses:
 | --- | --- |
 | `name` | 1 to 200 characters. Spaces around it are removed. Two products can have the same name. |
 | `sku` | 1 to 64 characters: Latin letters, digits, `.`, `_`, `-` and `/`. It is unique, letter case does not matter, and it is returned in upper case. |
-| `unit` | The unit of measure: `pcs`, `kg`, `g`, `l`, `ml` or `m` |
-| `stockLevel` | Always 0 for now. A client cannot set it. |
+| `unit` | The unit of measure: `pcs`, `kg`, `g`, `l`, `ml` or `m`. It cannot change after the product has movements. |
+| `stockLevel` | The quantity in stock now, computed from the recorded movements. It is 0 for a new product. A client cannot set it. |
 
 The server ignores other fields in a request body.
 
@@ -163,7 +163,8 @@ The server ignores other fields in a request body.
 | `GET /products` | 200 with `{"products":[...]}`, all products | |
 | `GET /products/:id` | 200 with the product | 404 |
 | `PATCH /products/:id` | 200 with the changed product | 400, 404, 409 |
-| `DELETE /products/:id` | 204 without a body | 404 |
+| `DELETE /products/:id` | 204 without a body | 404, 409 |
+| `GET /products/:id/movements` | 200 with one page of the history | 400, 404 |
 
 `POST` requires `name`, `sku` and `unit`. `PATCH` requires at least one of them and keeps the values of the others.
 
@@ -180,10 +181,81 @@ The id of a deleted product is never used again.
 
 | Status | When |
 | --- | --- |
-| 400 | The body is not valid JSON, or a field is missing or invalid. Nothing is changed. |
+| 400 | The body is not valid JSON, a field is missing or invalid, or `before` is not a valid number. Nothing is changed. |
 | 401 | The token is missing, invalid or expired |
 | 404 | There is no product with this id, or the id is not a valid number |
-| 409 | The SKU is already taken |
+| 409 | The SKU is already taken, or the request deletes a product with movements or changes its unit. Nothing is changed. |
+
+All these errors have the body `{"error":"..."}`.
+
+The name and the SKU of a product with movements can still change. Sending its current unit is allowed.
+
+#### History of a product
+
+`GET /products/:id/movements` returns the movements of a product, from the highest document number to the lowest:
+
+```json
+{
+  "movements": [
+    {
+      "documentId": 7,
+      "type": "receipt",
+      "quantity": 1.5,
+      "recordedAt": "2026-03-01T10:00:00.000Z",
+      "employee": "olena",
+      "note": "Invoice 17"
+    }
+  ],
+  "nextBefore": null
+}
+```
+
+A page has up to 50 movements. If `nextBefore` is not `null`, send it as the `before` query parameter to get the next page: `GET /products/1/movements?before=7`. Movements recorded in the meantime do not shift the pages.
+
+### Receipts
+
+A receipt records products coming into stock and increases their stock levels. It is recorded completely or not at all, and it cannot be changed or deleted afterwards.
+
+| Endpoint | Success | Errors |
+| --- | --- | --- |
+| `POST /receipts` | 201 with the new receipt | 400 |
+| `GET /receipts/:id` | 200 with the receipt | 404 |
+
+```sh
+curl -X POST http://localhost:3000/receipts \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{"note":"Invoice 17","lines":[{"productId":1,"quantity":1.5}]}'
+```
+
+| Field | Rules |
+| --- | --- |
+| `lines` | 1 to 100 lines, each with a different existing product |
+| `productId` | The id of the product |
+| `quantity` | A JSON number greater than 0 and at most 1,000,000. `kg`, `l` and `m` allow up to 3 decimal places; `pcs`, `g` and `ml` allow only whole numbers. A quantity with too many decimal places is rejected, not rounded. |
+| `note` | Optional. A string of at most 500 characters. Spaces around it are removed. |
+
+Both endpoints return the receipt in this form:
+
+```json
+{
+  "id": 7,
+  "recordedAt": "2026-03-01T10:00:00.000Z",
+  "employee": "olena",
+  "note": "Invoice 17",
+  "lines": [
+    {"productId": 1, "sku": "FLOUR-1", "name": "Flour", "unit": "kg", "quantity": 1.5}
+  ]
+}
+```
+
+The server sets `id`, `recordedAt` (in UTC) and `employee` (the username of the employee whose token was used). It ignores other fields in the request body. A missing or empty note is returned as `null`. The name and the SKU are always the current ones, also in old receipts.
+
+| Status | When |
+| --- | --- |
+| 400 | The body is not valid JSON, or a field is missing or invalid, including an unknown product or the same product in two lines. Nothing is recorded. |
+| 401 | The token is missing, invalid or expired |
+| 404 | There is no receipt with this id, or the id is not a valid number |
 
 All these errors have the body `{"error":"..."}`.
 
