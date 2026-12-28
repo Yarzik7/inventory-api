@@ -4,7 +4,7 @@
 
 Endpoints: `POST /withdrawals`, `GET /withdrawals/:id`. A withdrawal has the same fields and validation rules as a receipt.
 
-Spec: `docs/specs/stock-tracking.md`. See also ADR 0002 and `GLOSSARY.md`.
+Spec: `docs/specs/archive/stock-tracking.md`. See also ADR 0002 and `GLOSSARY.md`.
 
 **Blocked by:** 02 (Record receipts and show the history of a product)
 

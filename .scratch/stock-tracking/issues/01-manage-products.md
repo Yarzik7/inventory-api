@@ -4,7 +4,7 @@
 
 Endpoints: `POST /products`, `GET /products`, `GET /products/:id`, `PATCH /products/:id`, `DELETE /products/:id`. The spec has the exact validation rules, response fields and error codes.
 
-Spec: `docs/specs/stock-tracking.md`. See also ADR 0002 and `GLOSSARY.md`.
+Spec: `docs/specs/archive/stock-tracking.md`. See also ADR 0002 and `GLOSSARY.md`.
 
 **Blocked by:** None (can start immediately)
 

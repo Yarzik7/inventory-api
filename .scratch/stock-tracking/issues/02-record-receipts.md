@@ -6,7 +6,7 @@ Endpoints: `POST /receipts`, `GET /receipts/:id`, `GET /products/:id/movements`.
 
 The tables for documents and their lines are created here in the form that the spec describes for both receipts and withdrawals.
 
-Spec: `docs/specs/stock-tracking.md`. See also ADR 0002 and `GLOSSARY.md`.
+Spec: `docs/specs/archive/stock-tracking.md`. See also ADR 0002 and `GLOSSARY.md`.
 
 **Blocked by:** 01 (Manage products)
 
