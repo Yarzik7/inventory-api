@@ -6,7 +6,7 @@ Tickets and specs for this repo live as Markdown files in the repo: tickets in `
 
 - One feature per directory: `.scratch/<feature-slug>/`. It stays in place after the feature is completed: do not delete or move it
 - The spec is `docs/specs/<feature-slug>.md`
-- After the last ticket of a feature is done, move its spec to `docs/specs/archive/` and update the links in its tickets
+- After the last ticket of a feature is done, set the `Status:` line of its spec to `done`, move the spec to `docs/specs/archive/` and update the links in its tickets
 - Implementation issues are one file per ticket at `.scratch/<feature-slug>/issues/<NN>-<slug>.md`, numbered from `01`, never a single combined tickets file
 - Triage state is recorded as a `Status:` line near the top of each ticket file (see `triage-labels.md` for the role strings). A completed ticket has the status `done`
 - Comments and conversation history append to the bottom of the file under a `## Comments` heading
