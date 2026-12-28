@@ -1,3 +1,4 @@
+import { STATUS_CODES } from "node:http";
 import type { ErrorRequestHandler, Express, RequestHandler } from "express";
 
 /** Call this after all routes: it answers what they did not handle. */
@@ -12,6 +13,15 @@ const notFoundHandler: RequestHandler = (_req, res) => {
 
 // Express recognizes an error handler by its four parameters.
 const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
+  // Do not log it: the error contains the request body, which can hold a password.
+  if (isBodyError(error) && !res.headersSent) {
+    const message =
+      error.type === "entity.parse.failed"
+        ? "Invalid JSON"
+        : STATUS_CODES[error.status];
+    res.status(error.status).json({ error: message });
+    return;
+  }
   console.error("Unexpected error:", error);
   if (res.headersSent) {
     next(error);
@@ -19,3 +29,21 @@ const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
   }
   res.status(500).json({ error: "Internal server error" });
 };
+
+/**
+ * Recognizes the errors of express.json() that the client caused. The library
+ * marks them with `expose`. Not all of them have a `type`.
+ */
+function isBodyError(
+  error: unknown,
+): error is { status: number; type?: string } {
+  return (
+    error instanceof Error &&
+    "expose" in error &&
+    error.expose === true &&
+    "status" in error &&
+    typeof error.status === "number" &&
+    error.status >= 400 &&
+    error.status < 500
+  );
+}

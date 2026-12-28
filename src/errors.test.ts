@@ -17,6 +17,49 @@ test("an unknown path returns 404 as JSON", async () => {
   expect(response.body).toEqual({ error: "Not found" });
 });
 
+test("a malformed body is not logged, because it can contain a password", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  onTestFinished(() => log.mockRestore());
+  const app = express();
+  app.use(express.json());
+  registerErrorHandlers(app);
+
+  const response = await request(app)
+    .post("/")
+    .type("application/json")
+    .send('{"password":"secret"');
+
+  expect(response.status).toBe(400);
+  expect(response.body).toEqual({ error: "Invalid JSON" });
+  expect(log).not.toHaveBeenCalled();
+});
+
+test("a body with broken compression returns 400 as JSON", async () => {
+  const app = express();
+  app.use(express.json());
+  registerErrorHandlers(app);
+
+  const response = await request(app)
+    .post("/")
+    .type("application/json")
+    .set("Content-Encoding", "gzip")
+    .send('{"not":"gzip"}');
+
+  expect(response.status).toBe(400);
+  expect(response.body).toEqual({ error: "Bad Request" });
+});
+
+test("a body that is too large returns 413 as JSON", async () => {
+  const app = express();
+  app.use(express.json({ limit: 10 }));
+  registerErrorHandlers(app);
+
+  const response = await request(app).post("/").send({ text: "too large" });
+
+  expect(response.status).toBe(413);
+  expect(response.body).toEqual({ error: "Payload Too Large" });
+});
+
 test("an unexpected error returns 500 as JSON without details", async () => {
   const log = vi.spyOn(console, "error").mockImplementation(() => {});
   onTestFinished(() => log.mockRestore());
