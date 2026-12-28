@@ -17,7 +17,8 @@ Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents
 - After `implement`, leave the ticket open: it waits for the user's review. Do not commit before the review passes, even though the `implement` skill says to.
 - Mark a ticket done only when the user says the review has passed. Then, in this order:
   1. Commit all uncommitted changes that belong to the ticket.
-  2. Mark the ticket done.
+  2. Set the status in the ticket's Markdown file to `done` and commit this change.
+  3. Push the commits.
 - Write commit messages in English, in Conventional Commits format.
 - Reference the ticket in each of its commits: `Refs` with the ticket number and name (`Refs 01-register`).
 
