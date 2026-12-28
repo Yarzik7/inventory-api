@@ -1,6 +1,6 @@
 import { and, eq, getTableColumns, ne, sql } from "drizzle-orm";
 import type { AppDatabase } from "../db/database.ts";
-import { documentLines, products } from "../db/schema.ts";
+import { documentLines, documents, products } from "../db/schema.ts";
 import type { ProductFields } from "./fields.ts";
 import { hasMovements } from "./movements.ts";
 import { fromThousandths } from "./quantity.ts";
@@ -99,18 +99,26 @@ export function deleteProduct(
   );
 }
 
-/** Selects products with the sum of their movements in thousandths. */
-function selectProducts(db: Pick<AppDatabase, "select">) {
+/**
+ * Selects products with their stock levels in thousandths. Also works inside a
+ * transaction.
+ */
+export function selectProducts(db: Pick<AppDatabase, "select">) {
   return (
     db
       .select({
         ...getTableColumns(products),
-        // Only receipts can be recorded yet, so every movement adds to the stock.
-        thousandths: sql<number>`coalesce(sum(${documentLines.quantity}), 0)`,
+        thousandths: sql<number>`coalesce(sum(
+          case ${documents.type}
+            when 'receipt' then ${documentLines.quantity}
+            else -${documentLines.quantity}
+          end
+        ), 0)`,
       })
       .from(products)
-      // A left join keeps the products without movements.
+      // The left joins keep the products without movements.
       .leftJoin(documentLines, eq(documentLines.productId, products.id))
+      .leftJoin(documents, eq(documents.id, documentLines.documentId))
       .groupBy(products.id)
       .$dynamic()
   );

@@ -8,6 +8,7 @@ import {
   products,
 } from "../db/schema.ts";
 import type { Unit } from "../products/fields.ts";
+import { selectProducts } from "../products/operations.ts";
 import {
   allowsFractions,
   fromThousandths,
@@ -31,9 +32,29 @@ export interface StockDocument {
   }[];
 }
 
+/** A product of which a withdrawal takes more than is in stock. */
+export interface Shortage {
+  productId: number;
+  sku: string;
+  name: string;
+  unit: Unit;
+  requested: number;
+  available: number;
+}
+
+export class NotEnoughStockError extends Error {
+  readonly shortages: Shortage[];
+
+  constructor(shortages: Shortage[]) {
+    super("There is not enough stock for this withdrawal");
+    this.shortages = shortages;
+  }
+}
+
 /**
  * Records a document completely or not at all, and returns its number. Throws
- * an `InvalidDocumentError` for an unknown product or a wrong quantity.
+ * an `InvalidDocumentError` for an unknown product or a wrong quantity, and a
+ * `NotEnoughStockError` for a withdrawal of more than is in stock.
  */
 export function recordDocument(
   db: AppDatabase,
@@ -44,26 +65,40 @@ export function recordDocument(
   return db.transaction(
     (tx) => {
       const productIds = lines.map((line) => line.productId);
-      const units = new Map(
-        tx
-          .select({ id: products.id, unit: products.unit })
-          .from(products)
+      const productsById = new Map(
+        selectProducts(tx)
           .where(inArray(products.id, productIds))
           .all()
-          .map(({ id, unit }) => [id, unit]),
+          .map((product) => [product.id, product]),
       );
       const movements = lines.map(({ productId, quantity }) => {
-        const unit = units.get(productId);
-        if (unit === undefined) {
+        const product = productsById.get(productId);
+        if (product === undefined) {
           throw new InvalidDocumentError(
             `There is no product with the id ${productId}`,
           );
         }
         return {
-          productId,
-          quantity: parseQuantity(productId, quantity, unit),
+          product,
+          quantity: parseQuantity(productId, quantity, product.unit),
         };
       });
+
+      if (type === "withdrawal") {
+        const shortages = movements
+          .filter(({ product, quantity }) => quantity > product.thousandths)
+          .map(({ product, quantity }) => ({
+            productId: product.id,
+            sku: product.sku,
+            name: product.name,
+            unit: product.unit,
+            requested: fromThousandths(quantity),
+            available: fromThousandths(product.thousandths),
+          }));
+        if (shortages.length > 0) {
+          throw new NotEnoughStockError(shortages);
+        }
+      }
 
       const { id } = tx
         .insert(documents)
@@ -71,7 +106,13 @@ export function recordDocument(
         .returning({ id: documents.id })
         .get();
       tx.insert(documentLines)
-        .values(movements.map((movement) => ({ documentId: id, ...movement })))
+        .values(
+          movements.map(({ product, quantity }) => ({
+            documentId: id,
+            productId: product.id,
+            quantity,
+          })),
+        )
         .run();
       return id;
     },

@@ -1,6 +1,6 @@
 # Inventory API
 
-Inventory management API for a small shop. Employees can log in, manage the products of the shop and record receipts, which increase the stock levels. Products going out of stock cannot be recorded yet.
+Inventory management API for a small shop. Employees can log in, manage the products of the shop, and record receipts and withdrawals, which increase and decrease the stock levels.
 
 Stack: TypeScript, Express, Drizzle ORM, SQLite.
 
@@ -210,6 +210,8 @@ The name and the SKU of a product with movements can still change. Sending its c
 }
 ```
 
+The `type` is `receipt` or `withdrawal`. The `quantity` is always positive, also for a withdrawal.
+
 A page has up to 50 movements. If `nextBefore` is not `null`, send it as the `before` query parameter to get the next page: `GET /products/1/movements?before=7`. Movements recorded in the meantime do not shift the pages.
 
 ### Receipts
@@ -258,6 +260,42 @@ The server sets `id`, `recordedAt` (in UTC) and `employee` (the username of the 
 | 404 | There is no receipt with this id, or the id is not a valid number |
 
 All these errors have the body `{"error":"..."}`.
+
+### Withdrawals
+
+A withdrawal records products going out of stock for any reason, such as a sale, damage, loss or the shop's own use, and decreases their stock levels. Use the note to explain the reason. Like a receipt, it is recorded completely or not at all, and it cannot be changed or deleted afterwards.
+
+| Endpoint | Success | Errors |
+| --- | --- | --- |
+| `POST /withdrawals` | 201 with the new withdrawal | 400, 409 |
+| `GET /withdrawals/:id` | 200 with the withdrawal | 404 |
+
+```sh
+curl -X POST http://localhost:3000/withdrawals \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{"note":"Damaged","lines":[{"productId":1,"quantity":0.5}]}'
+```
+
+The request, the response and the 400, 401 and 404 errors are the same as for receipts. Receipts and withdrawals share one sequence of numbers, but a document is available only under its own type: the number of a receipt returns 404 under `/withdrawals/:id`, and the number of a withdrawal returns 404 under `/receipts/:id`.
+
+A stock level is never negative. If a withdrawal takes more than is in stock, the response is 409 and nothing is recorded, also for the products that are not short. `shortages` lists every product that is short:
+
+```json
+{
+  "error": "There is not enough stock for this withdrawal",
+  "shortages": [
+    {"productId": 1, "sku": "FLOUR-1", "name": "Flour", "unit": "kg", "requested": 2, "available": 1.5}
+  ]
+}
+```
+
+### Correcting a mistake
+
+Recorded documents cannot be changed or deleted. Correct a mistake with a new document in the opposite direction, and explain it in the note. The history then shows both the mistake and the correction.
+
+- A receipt with too large a quantity: record a withdrawal of the difference.
+- A withdrawal with too large a quantity: record a receipt of the difference.
 
 ### Errors
 
