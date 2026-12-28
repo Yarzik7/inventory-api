@@ -1,5 +1,7 @@
 # Employee authentication
 
+Status: done
+
 ## Problem Statement
 
 Anyone who can reach the Inventory API can call it. Before the shop adds endpoints that read or change stock, the API must know which employee is calling and refuse everyone else. The owner also needs a way to give an employee access, replace a lost or stolen password, and take access away at once when somebody leaves.
