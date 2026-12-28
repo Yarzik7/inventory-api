@@ -8,27 +8,27 @@ Spec: `docs/specs/stock-tracking.md`. See also ADR 0002 and `GLOSSARY.md`.
 
 **Blocked by:** 02 (Record receipts and show the history of a product)
 
-**Status:** ready-for-agent
+**Status:** done
 
 ## Acceptance criteria
 
 Checked with requests:
 
-- [ ] `POST /withdrawals` returns 201 with the same fields as a receipt. `GET /withdrawals/:id` returns the same document.
-- [ ] The stock levels in `GET /products` and `GET /products/:id` go down by the withdrawn quantities.
-- [ ] A withdrawal of the entire stock succeeds and leaves 0. A withdrawal of 0.001 more than is in stock returns 409.
-- [ ] After receipts of 0.1 and 0.2, a withdrawal of 0.3 succeeds and leaves exactly 0.
-- [ ] When there is not enough stock, the 409 response has `error` and `shortages`. The list has every product that is short, and only those, with `productId`, `sku`, `name`, `unit`, `requested` and `available`.
-- [ ] A rejected withdrawal records nothing: no stock level and no history changes, also for the products that were not short.
-- [ ] Invalid data returns 400 by the same rules as for receipts.
-- [ ] The history of a product shows receipts and withdrawals together in the correct order. The quantity of a withdrawal is positive, and its `type` is `withdrawal`.
-- [ ] Receipts and withdrawals share one sequence of numbers. The number of a receipt returns 404 under `/withdrawals/:id`, and the number of a withdrawal returns 404 under `/receipts/:id`.
-- [ ] Each new endpoint returns 401 without a valid token.
+- [x] `POST /withdrawals` returns 201 with the same fields as a receipt. `GET /withdrawals/:id` returns the same document.
+- [x] The stock levels in `GET /products` and `GET /products/:id` go down by the withdrawn quantities.
+- [x] A withdrawal of the entire stock succeeds and leaves 0. A withdrawal of 0.001 more than is in stock returns 409.
+- [x] After receipts of 0.1 and 0.2, a withdrawal of 0.3 succeeds and leaves exactly 0.
+- [x] When there is not enough stock, the 409 response has `error` and `shortages`. The list has every product that is short, and only those, with `productId`, `sku`, `name`, `unit`, `requested` and `available`.
+- [x] A rejected withdrawal records nothing: no stock level and no history changes, also for the products that were not short.
+- [x] Invalid data returns 400 by the same rules as for receipts.
+- [x] The history of a product shows receipts and withdrawals together in the correct order. The quantity of a withdrawal is positive, and its `type` is `withdrawal`.
+- [x] Receipts and withdrawals share one sequence of numbers. The number of a receipt returns 404 under `/withdrawals/:id`, and the number of a withdrawal returns 404 under `/receipts/:id`.
+- [x] Each new endpoint returns 401 without a valid token.
 
 Checked in other ways:
 
-- [ ] Code review: the stock check and the recording are in one transaction that takes the write lock before it reads the stock levels. The tests cannot prove this, because the in-memory database has one connection.
+- [x] Code review: the stock check and the recording are in one transaction that takes the write lock before it reads the stock levels. The tests cannot prove this, because the in-memory database has one connection.
 
 Documentation:
 
-- [ ] The README describes the new endpoints, the 409 response with `shortages`, and how to correct a mistake with a document in the opposite direction.
+- [x] The README describes the new endpoints, the 409 response with `shortages`, and how to correct a mistake with a document in the opposite direction.
