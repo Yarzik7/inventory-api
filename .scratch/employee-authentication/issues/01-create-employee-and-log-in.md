@@ -2,7 +2,7 @@
 
 **What to build:** The shop owner runs a local command with a username and sees a generated password once. The employee sends that username and password to `POST /login` and receives a random token and the time when the session ends. The token does not open anything yet: ticket 02 adds the check.
 
-Spec: `docs/specs/employee-authentication.md`. See also ADR 0001 and `GLOSSARY.md`.
+Spec: `docs/specs/archive/employee-authentication.md`. See also ADR 0001 and `GLOSSARY.md`.
 
 **Blocked by:** None (can start immediately)
 

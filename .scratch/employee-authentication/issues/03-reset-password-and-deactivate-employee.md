@@ -2,7 +2,7 @@
 
 **What to build:** The shop owner can replace a lost or stolen password with one local command and take away the access of an employee who has left with another. Both end all sessions of that employee immediately, so an old token stops working at once. The record of a deactivated employee is kept.
 
-Spec: `docs/specs/employee-authentication.md`. See also ADR 0001 and `GLOSSARY.md`.
+Spec: `docs/specs/archive/employee-authentication.md`. See also ADR 0001 and `GLOSSARY.md`.
 
 **Blocked by:** 02 (Require a session by default and log out). The commands need only the tables from 01, but the main result, 401 for an old token, can be seen only after 02.
 

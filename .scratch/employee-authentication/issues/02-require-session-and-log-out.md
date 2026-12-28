@@ -4,7 +4,7 @@
 
 There are no business endpoints yet, so an unknown path stands in for a protected endpoint: 404 means that the token was accepted, 401 means that it was not.
 
-Spec: `docs/specs/employee-authentication.md`. See also ADR 0001 and `GLOSSARY.md`.
+Spec: `docs/specs/archive/employee-authentication.md`. See also ADR 0001 and `GLOSSARY.md`.
 
 **Blocked by:** 01 (Create an employee and log in)
 
