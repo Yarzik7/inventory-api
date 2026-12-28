@@ -39,6 +39,10 @@ _Avoid_: Invoice, delivery, arrival
 A document with one or more lines that records products going out of stock for any reason: a sale, damage, loss or the shop's own use. Each line has a different product and its quantity. A withdrawal never changes after it is recorded.
 _Avoid_: Write-off, issue, sale
 
+**Shortage**:
+A case where a withdrawal requests more of a product than its stock level. One shortage is enough to reject the whole withdrawal, so a shortage is never recorded.
+_Avoid_: Deficit, lack, out of stock
+
 **Movement**:
 A change in the stock level of one product, made by one line of a receipt or a withdrawal. A mistake is corrected by a new movement in the opposite direction.
 _Avoid_: Transaction, operation, adjustment
