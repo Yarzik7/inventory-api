@@ -17,7 +17,9 @@
     "format": "biome check --write .",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "employee:create": "node --env-file-if-exists=.env src/employees/create-command.ts"
+    "employee:create": "node --env-file-if-exists=.env src/employees/create-command.ts",
+    "employee:reset-password": "node --env-file-if-exists=.env src/employees/reset-password-command.ts",
+    "employee:deactivate": "node --env-file-if-exists=.env src/employees/deactivate-command.ts"
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",

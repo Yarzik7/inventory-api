@@ -30,6 +30,8 @@ Then open <http://localhost:3000/health>.
 | `npm run db:generate` | Create a migration from the changes in `src/db/schema.ts` |
 | `npm run db:migrate` | Apply the pending migrations to the database |
 | `npm run employee:create -- <username>` | Create an employee and print the generated password |
+| `npm run employee:reset-password -- <username>` | Replace the password of an employee, end all their sessions and print the new password |
+| `npm run employee:deactivate -- <username>` | Take away the access of an employee and end all their sessions |
 
 The server does not apply migrations. Run `npm run db:migrate` after you pull new ones.
 
@@ -44,6 +46,24 @@ npm run employee:create -- olena
 The command prints a generated password. It is shown only once, and the database stores only its hash.
 
 A username has 3 to 32 characters: Latin letters, digits, `.`, `_` and `-`. Letter case does not matter. If the username is invalid or taken, the command prints an error and exits with a non-zero code.
+
+If a password is lost or stolen, replace it:
+
+```sh
+npm run employee:reset-password -- olena
+```
+
+The command prints a new generated password, also only once. The old password and all tokens of the employee stop working immediately.
+
+When an employee leaves, take away their access:
+
+```sh
+npm run employee:deactivate -- olena
+```
+
+All tokens of the employee stop working immediately, and they cannot log in again. The record of the employee is kept, so the username stays taken. There is no command to undo a deactivation.
+
+Both commands print an error and exit with a non-zero code if the employee does not exist or is already deactivated. You can run them while the server is running.
 
 ## Settings
 
@@ -95,7 +115,7 @@ curl -X POST http://localhost:3000/login \
 | --- | --- | --- |
 | 200 | `{"token":"...","expiresAt":"2026-03-02T04:00:00.000Z"}` | The username and the password are correct. `expiresAt` is in UTC. |
 | 400 | `{"error":"..."}` | The body is not valid JSON, or a field is missing, empty or not a string |
-| 401 | `{"error":"Invalid username or password"}` | The username or the password is wrong |
+| 401 | `{"error":"Invalid username or password"}` | The username or the password is wrong, or the employee is deactivated |
 
 **Before you deploy the API, add rate limiting to login.** Without it, anyone who can reach the API can load the server with login attempts.
 

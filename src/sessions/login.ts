@@ -14,7 +14,10 @@ export interface NewSession {
   expiresAt: Date;
 }
 
-/** Starts a session. Returns undefined if the credentials are wrong. */
+/**
+ * Starts a session. Returns undefined if the credentials are wrong or the
+ * employee is deactivated.
+ */
 export async function logIn(
   db: AppDatabase,
   username: string,
@@ -41,15 +44,34 @@ export async function logIn(
   const token = randomBytes(TOKEN_BYTES).toString("base64url");
   const now = new Date();
   const expiresAt = new Date(now.getTime() + SESSION_DURATION_MS);
-  db.transaction((tx) => {
-    tx.delete(sessions).where(lte(sessions.expiresAt, now)).run();
-    tx.insert(sessions)
-      .values({
-        tokenHash: hashToken(token),
-        employeeId: employee.id,
-        expiresAt,
-      })
-      .run();
-  });
-  return { token, expiresAt };
+  const created = db.transaction(
+    (tx) => {
+      // Check this only after the hashing: a command can reset the password or
+      // deactivate the employee during it, and a deactivated employee must cost
+      // the same hashing work as a wrong password.
+      const current = tx
+        .select()
+        .from(employees)
+        .where(eq(employees.id, employee.id))
+        .get();
+      if (
+        !current ||
+        current.deactivatedAt ||
+        current.passwordHash !== employee.passwordHash
+      ) {
+        return false;
+      }
+      tx.delete(sessions).where(lte(sessions.expiresAt, now)).run();
+      tx.insert(sessions)
+        .values({
+          tokenHash: hashToken(token),
+          employeeId: employee.id,
+          expiresAt,
+        })
+        .run();
+      return true;
+    },
+    { behavior: "immediate" },
+  );
+  return created ? { token, expiresAt } : undefined;
 }

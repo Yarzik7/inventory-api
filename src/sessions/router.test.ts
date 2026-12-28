@@ -5,7 +5,15 @@ import { expect, onTestFinished, test, vi } from "vitest";
 import { createApp } from "../app.ts";
 import { employees, sessions } from "../db/schema.ts";
 import { createTestDatabase } from "../db/test-database.ts";
-import { createEmployee } from "../employees/operations.ts";
+import {
+  createEmployee,
+  deactivateEmployee,
+  resetPassword,
+} from "../employees/operations.ts";
+import { verifyPassword } from "../employees/password.ts";
+
+// Keeps the real functions, but lets a test pause a login in verifyPassword.
+vi.mock(import("../employees/password.ts"), { spy: true });
 
 function setUp() {
   const db = createTestDatabase();
@@ -251,6 +259,68 @@ test.each(["/unknown", "/logout"])(
       .post(path)
       .type("application/json")
       .send('{"broken":');
+
+    expect(response.status).toBe(401);
+  },
+);
+
+test("a password reset ends all sessions of the employee and replaces the password", async () => {
+  const { db, app } = setUp();
+  const oldPassword = await createEmployee(db, "olena");
+  const first = await logIn(app, "olena", oldPassword);
+  const second = await logIn(app, "olena", oldPassword);
+  const other = await logIn(app, "taras", await createEmployee(db, "taras"));
+
+  const newPassword = await resetPassword(db, "OLENA");
+
+  expect(await getStatusWithToken(app, first)).toBe(401);
+  expect(await getStatusWithToken(app, second)).toBe(401);
+  expect(await getStatusWithToken(app, other)).toBe(404);
+  const oldLogin = await request(app)
+    .post("/login")
+    .send({ username: "olena", password: oldPassword });
+  expect(oldLogin.status).toBe(401);
+  const newToken = await logIn(app, "olena", newPassword);
+  expect(await getStatusWithToken(app, newToken)).toBe(404);
+});
+
+test("a deactivation ends all sessions of the employee and prevents a new login", async () => {
+  const { db, app } = setUp();
+  const password = await createEmployee(db, "olena");
+  const first = await logIn(app, "olena", password);
+  const second = await logIn(app, "olena", password);
+  const other = await logIn(app, "taras", await createEmployee(db, "taras"));
+
+  deactivateEmployee(db, "OLENA");
+
+  expect(await getStatusWithToken(app, first)).toBe(401);
+  expect(await getStatusWithToken(app, second)).toBe(401);
+  expect(await getStatusWithToken(app, other)).toBe(404);
+  const response = await request(app)
+    .post("/login")
+    .send({ username: "olena", password });
+  expect(response.status).toBe(401);
+  expect(response.headers["www-authenticate"]).toBe("Bearer");
+  expect(response.body).toEqual({ error: "Invalid username or password" });
+});
+
+test.each([
+  ["a password reset", resetPassword],
+  ["a deactivation", deactivateEmployee],
+])(
+  "a login in progress during %s does not create a session",
+  async (_case, operation) => {
+    const { db, app } = setUp();
+    const password = await createEmployee(db, "olena");
+    vi.mocked(verifyPassword).mockImplementationOnce(async (...args) => {
+      const matches = await verifyPassword(...args);
+      await operation(db, "olena");
+      return matches;
+    });
+
+    const response = await request(app)
+      .post("/login")
+      .send({ username: "olena", password });
 
     expect(response.status).toBe(401);
   },
