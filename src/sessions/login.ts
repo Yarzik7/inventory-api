@@ -1,9 +1,10 @@
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { eq, lte } from "drizzle-orm";
 import type { AppDatabase } from "../db/database.ts";
 import { employees, sessions } from "../db/schema.ts";
 import { PLACEHOLDER_HASH, verifyPassword } from "../employees/password.ts";
 import { normalizeUsername } from "../employees/username.ts";
+import { hashToken } from "./token.ts";
 
 const SESSION_DURATION_MS = 18 * 60 * 60 * 1000;
 const TOKEN_BYTES = 32;
@@ -51,8 +52,4 @@ export async function logIn(
       .run();
   });
   return { token, expiresAt };
-}
-
-function hashToken(token: string): string {
-  return createHash("sha256").update(token).digest("hex");
 }

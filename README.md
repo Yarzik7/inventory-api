@@ -1,6 +1,6 @@
 # Inventory API
 
-Inventory management API for a small shop. Employees can log in, but there are no business endpoints yet.
+Inventory management API for a small shop. Employees can log in and out, but there are no business endpoints yet.
 
 Stack: TypeScript, Express, Drizzle ORM, SQLite.
 
@@ -58,6 +58,20 @@ The database runs in WAL mode, so recent changes can be in the `-wal` file next 
 
 ## API
 
+### Authentication
+
+Everything except `GET /health` and `POST /login` requires a valid token, including unknown paths. Get a token from `POST /login` and send it in the `Authorization` header:
+
+```
+Authorization: Bearer <token>
+```
+
+A token works for 18 hours after login or until `POST /logout`. Its use does not extend the session. If the token is missing, invalid or expired, the response is 401 with `{"error":"A valid token is required"}`.
+
+Every 401 response has the header `WWW-Authenticate: Bearer`.
+
+In the code, a new endpoint is protected if `src/app.ts` adds it after `requireSession`. Put it before `requireSession` only if it must be public.
+
 ### `GET /health`
 
 Checks that the server is running and can query the database.
@@ -69,7 +83,7 @@ Checks that the server is running and can query the database.
 
 ### `POST /login`
 
-Starts a session and returns its token. The session ends 18 hours after login. No endpoint requires the token yet.
+Starts a session and returns its token. The session ends 18 hours after login. An employee can have several sessions at once.
 
 ```sh
 curl -X POST http://localhost:3000/login \
@@ -85,6 +99,20 @@ curl -X POST http://localhost:3000/login \
 
 **Before you deploy the API, add rate limiting to login.** Without it, anyone who can reach the API can load the server with login attempts.
 
+### `POST /logout`
+
+Ends the current session. Its token stops working immediately. Other sessions of the employee keep working.
+
+```sh
+curl -X POST http://localhost:3000/logout \
+  -H "Authorization: Bearer <token>"
+```
+
+| Status | Body | When |
+| --- | --- | --- |
+| 204 | none | The session is ended |
+| 401 | `{"error":"A valid token is required"}` | The token is missing, invalid or expired |
+
 ### Errors
 
-An unknown path returns 404 with `{"error":"Not found"}`. A request body that cannot be read returns a 4xx status with `{"error":"..."}`, for example 413 if it is too large. An unexpected error returns 500 with `{"error":"Internal server error"}`; the details are only in the server log.
+An unknown path returns 404 with `{"error":"Not found"}` if the token is valid, and 401 if it is not. A request body that cannot be read returns a 4xx status with `{"error":"..."}`, for example 413 if it is too large. An unexpected error returns 500 with `{"error":"Internal server error"}`; the details are only in the server log.

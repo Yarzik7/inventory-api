@@ -1,5 +1,7 @@
+import { eq } from "drizzle-orm";
 import express, { Router } from "express";
 import type { AppDatabase } from "../db/database.ts";
+import { sessions } from "../db/schema.ts";
 import { logIn } from "./login.ts";
 
 export function createLoginRouter(db: AppDatabase): Router {
@@ -25,6 +27,20 @@ export function createLoginRouter(db: AppDatabase): Router {
       return;
     }
     res.json(session);
+  });
+
+  return router;
+}
+
+/** Its endpoint needs `requireSession` in front of it. */
+export function createLogoutRouter(db: AppDatabase): Router {
+  const router = Router();
+
+  router.post("/logout", (_req, res) => {
+    db.delete(sessions)
+      .where(eq(sessions.tokenHash, res.locals.tokenHash))
+      .run();
+    res.status(204).end();
   });
 
   return router;

@@ -5,7 +5,7 @@ import { createApp } from "./app.ts";
 import { createTestDatabase } from "./db/test-database.ts";
 import { registerErrorHandlers } from "./errors.ts";
 
-test("an unknown path returns 404 as JSON", async () => {
+test("an unknown path returns 401 without a token", async () => {
   const db = createTestDatabase();
   onTestFinished(() => {
     db.$client.close();
@@ -13,8 +13,9 @@ test("an unknown path returns 404 as JSON", async () => {
 
   const response = await request(createApp(db)).get("/unknown");
 
-  expect(response.status).toBe(404);
-  expect(response.body).toEqual({ error: "Not found" });
+  expect(response.status).toBe(401);
+  expect(response.headers["www-authenticate"]).toBe("Bearer");
+  expect(response.body).toEqual({ error: expect.any(String) });
 });
 
 test("a malformed body is not logged, because it can contain a password", async () => {

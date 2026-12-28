@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import type { Express } from "express";
 import request from "supertest";
 import { expect, onTestFinished, test, vi } from "vitest";
 import { createApp } from "../app.ts";
@@ -19,6 +20,22 @@ function setFakeTime(now: Date) {
   onTestFinished(() => {
     vi.useRealTimers();
   });
+}
+
+async function logIn(app: Express, username: string, password: string) {
+  const response = await request(app)
+    .post("/login")
+    .send({ username, password });
+  expect(response.status).toBe(200);
+  return response.body.token as string;
+}
+
+/** An unknown path: 404 means that the token was accepted, 401 that it was not. */
+async function getStatusWithToken(app: Express, token: string) {
+  const response = await request(app)
+    .get("/unknown")
+    .set("Authorization", `Bearer ${token}`);
+  return response.status;
 }
 
 test("POST /login returns a token and the end of the session 18 hours later", async () => {
@@ -142,3 +159,99 @@ test("a successful login deletes all expired sessions and keeps the active ones"
     new Date("2026-03-02T22:00:00Z"),
   ]);
 });
+
+test("an unknown path returns 404 as JSON with a valid token", async () => {
+  const { db, app } = setUp();
+  const token = await logIn(app, "olena", await createEmployee(db, "olena"));
+
+  const response = await request(app)
+    .get("/unknown")
+    .set("Authorization", `Bearer ${token}`);
+
+  expect(response.status).toBe(404);
+  expect(response.body).toEqual({ error: "Not found" });
+});
+
+test("a token works until 18 hours after login, and its use does not extend the session", async () => {
+  setFakeTime(new Date("2026-03-01T10:00:00Z"));
+  const { db, app } = setUp();
+  const token = await logIn(app, "olena", await createEmployee(db, "olena"));
+
+  vi.setSystemTime(new Date("2026-03-02T03:59:59.999Z"));
+  expect(await getStatusWithToken(app, token)).toBe(404);
+
+  vi.setSystemTime(new Date("2026-03-02T04:00:00.000Z"));
+  expect(await getStatusWithToken(app, token)).toBe(401);
+});
+
+test("POST /logout ends the current session immediately", async () => {
+  const { db, app } = setUp();
+  const token = await logIn(app, "olena", await createEmployee(db, "olena"));
+  const logOut = () =>
+    request(app).post("/logout").set("Authorization", `Bearer ${token}`);
+
+  const response = await logOut();
+
+  expect(response.status).toBe(204);
+  expect(response.text).toBe("");
+  expect(await getStatusWithToken(app, token)).toBe(401);
+  expect((await logOut()).status).toBe(401);
+});
+
+test("POST /logout keeps the other sessions of the employee", async () => {
+  const { db, app } = setUp();
+  const password = await createEmployee(db, "olena");
+  const first = await logIn(app, "olena", password);
+  const second = await logIn(app, "olena", password);
+
+  await request(app).post("/logout").set("Authorization", `Bearer ${first}`);
+
+  expect(await getStatusWithToken(app, first)).toBe(401);
+  expect(await getStatusWithToken(app, second)).toBe(404);
+});
+
+test.each([
+  ["there is no header", undefined],
+  ["the scheme is not Bearer", (token: string) => `Basic ${token}`],
+  ["there is no scheme", (token: string) => token],
+  ["there is no token", () => "Bearer"],
+  ["the token is invalid", () => "Bearer invalid"],
+])("a protected path returns 401 when %s", async (_case, createHeader) => {
+  const { db, app } = setUp();
+  const token = await logIn(app, "olena", await createEmployee(db, "olena"));
+  const pending = request(app).get("/unknown");
+  if (createHeader) {
+    pending.set("Authorization", createHeader(token));
+  }
+
+  const response = await pending;
+
+  expect(response.status).toBe(401);
+  expect(response.headers["www-authenticate"]).toBe("Bearer");
+  expect(response.body).toEqual({ error: "A valid token is required" });
+});
+
+test("the name of the Bearer scheme ignores letter case", async () => {
+  const { db, app } = setUp();
+  const token = await logIn(app, "olena", await createEmployee(db, "olena"));
+
+  const response = await request(app)
+    .get("/unknown")
+    .set("Authorization", `bearer ${token}`);
+
+  expect(response.status).toBe(404);
+});
+
+test.each(["/unknown", "/logout"])(
+  "POST %s with a malformed body and no token returns 401, not 400",
+  async (path) => {
+    const { app } = setUp();
+
+    const response = await request(app)
+      .post(path)
+      .type("application/json")
+      .send('{"broken":');
+
+    expect(response.status).toBe(401);
+  },
+);
