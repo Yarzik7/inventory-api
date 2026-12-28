@@ -21,3 +21,7 @@ Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents
   3. Mark the ticket done; for a GitHub issue, close it.
 - Write commit messages in English, in Conventional Commits format.
 - Reference the ticket in each of its commits: the issue number for GitHub Issues (`Refs #12`), otherwise the ticket number and name (`01-register`). Use `Refs`, not `Closes` or `Fixes`: those close the issue automatically.
+
+## Completed features
+
+- Do not read the specs of completed features unless the user asks: files in `docs/specs/archive/` and closed spec issues. They can be out of date. Use the code, `README.md`, `GLOSSARY.md` and `docs/adr/` instead.
