@@ -65,6 +65,13 @@ All tokens of the employee stop working immediately, and they cannot log in agai
 
 Both commands print an error and exit with a non-zero code if the employee does not exist or is already deactivated. You can run them while the server is running.
 
+## Tickets and specs
+
+The project is planned in Markdown files in this repository:
+
+- Tickets: `.scratch/<feature>/issues/`, for example [employee authentication](.scratch/employee-authentication/issues/)
+- Specs: `docs/specs/`. The specs of completed features are in [`docs/specs/archive/`](docs/specs/archive/).
+
 ## Settings
 
 The settings are environment variables. To change them locally, copy `.env.example` to `.env`.

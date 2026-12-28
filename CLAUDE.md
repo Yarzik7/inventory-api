@@ -2,7 +2,7 @@
 
 ### Issue tracker
 
-Issues are tracked in GitHub Issues for `Yarzik7/inventory-api`, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Tickets are Markdown files in `.scratch/<feature>/issues/`, and specs are in `docs/specs/`. Do not use GitHub Issues. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
@@ -17,11 +17,11 @@ Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents
 - After `implement`, leave the ticket open: it waits for the user's review. Do not commit before the review passes, even though the `implement` skill says to.
 - Mark a ticket done only when the user says the review has passed. Then, in this order:
   1. Commit all uncommitted changes that belong to the ticket.
-  2. For a GitHub issue, push the commits.
-  3. Mark the ticket done; for a GitHub issue, close it.
+  2. Mark the ticket done.
 - Write commit messages in English, in Conventional Commits format.
-- Reference the ticket in each of its commits: the issue number for GitHub Issues (`Refs #12`), otherwise the ticket number and name (`01-register`). Use `Refs`, not `Closes` or `Fixes`: those close the issue automatically.
+- Reference the ticket in each of its commits: `Refs` with the ticket number and name (`Refs 01-register`).
 
 ## Completed features
 
-- Do not read the specs of completed features unless the user asks: files in `docs/specs/archive/` and closed spec issues. They can be out of date. Use the code, `README.md`, `GLOSSARY.md` and `docs/adr/` instead.
+- Do not read the specs of completed features unless the user asks: the files in `docs/specs/archive/`. They can be out of date. Use the code, `README.md`, `GLOSSARY.md` and `docs/adr/` instead.
+- Keep the feature folder `.scratch/<feature>/`. Do not delete or move it: it is checked when the project is reviewed.
