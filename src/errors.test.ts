@@ -61,6 +61,19 @@ test("a body that is too large returns 413 as JSON", async () => {
   expect(response.body).toEqual({ error: "Payload Too Large" });
 });
 
+test("a path parameter that cannot be decoded returns 404 as JSON", async () => {
+  const app = express();
+  app.get("/things/:id", (_req, res) => {
+    res.end();
+  });
+  registerErrorHandlers(app);
+
+  const response = await request(app).get("/things/%E0");
+
+  expect(response.status).toBe(404);
+  expect(response.body).toEqual({ error: "Not found" });
+});
+
 test("an unexpected error returns 500 as JSON without details", async () => {
   const log = vi.spyOn(console, "error").mockImplementation(() => {});
   onTestFinished(() => log.mockRestore());

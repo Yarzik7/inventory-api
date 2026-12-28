@@ -18,3 +18,15 @@ export const sessions = sqliteTable("sessions", {
     .references(() => employees.id),
   expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
 });
+
+/** The units of measure that a product can have. */
+export const UNITS = ["pcs", "kg", "g", "l", "ml", "m"] as const;
+
+export const products = sqliteTable("products", {
+  /** The id of a deleted product is never used again. */
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  name: text("name").notNull(),
+  /** Always in upper case. */
+  sku: text("sku").notNull().unique(),
+  unit: text("unit", { enum: UNITS }).notNull(),
+});

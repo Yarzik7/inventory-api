@@ -1,6 +1,6 @@
 # Inventory API
 
-Inventory management API for a small shop. Employees can log in and out, but there are no business endpoints yet.
+Inventory management API for a small shop. Employees can log in and manage the products of the shop. Stock cannot be recorded yet, so the stock level of every product is 0.
 
 Stack: TypeScript, Express, Drizzle ORM, SQLite.
 
@@ -139,6 +139,53 @@ curl -X POST http://localhost:3000/logout \
 | --- | --- | --- |
 | 204 | none | The session is ended |
 | 401 | `{"error":"A valid token is required"}` | The token is missing, invalid or expired |
+
+### Products
+
+A product looks like this in all responses:
+
+```json
+{"id":1,"name":"Green tea","sku":"TEA-1","unit":"pcs","stockLevel":0}
+```
+
+| Field | Rules |
+| --- | --- |
+| `name` | 1 to 200 characters. Spaces around it are removed. Two products can have the same name. |
+| `sku` | 1 to 64 characters: Latin letters, digits, `.`, `_`, `-` and `/`. It is unique, letter case does not matter, and it is returned in upper case. |
+| `unit` | The unit of measure: `pcs`, `kg`, `g`, `l`, `ml` or `m` |
+| `stockLevel` | Always 0 for now. A client cannot set it. |
+
+The server ignores other fields in a request body.
+
+| Endpoint | Success | Errors |
+| --- | --- | --- |
+| `POST /products` | 201 with the new product | 400, 409 |
+| `GET /products` | 200 with `{"products":[...]}`, all products | |
+| `GET /products/:id` | 200 with the product | 404 |
+| `PATCH /products/:id` | 200 with the changed product | 400, 404, 409 |
+| `DELETE /products/:id` | 204 without a body | 404 |
+
+`POST` requires `name`, `sku` and `unit`. `PATCH` requires at least one of them and keeps the values of the others.
+
+```sh
+curl -X POST http://localhost:3000/products \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Green tea","sku":"TEA-1","unit":"pcs"}'
+```
+
+The list is sorted by name in the order of the Ukrainian alphabet, without regard to letter case, and then by SKU. Names in Cyrillic letters come before names in Latin letters.
+
+The id of a deleted product is never used again.
+
+| Status | When |
+| --- | --- |
+| 400 | The body is not valid JSON, or a field is missing or invalid. Nothing is changed. |
+| 401 | The token is missing, invalid or expired |
+| 404 | There is no product with this id, or the id is not a valid number |
+| 409 | The SKU is already taken |
+
+All these errors have the body `{"error":"..."}`.
 
 ### Errors
 

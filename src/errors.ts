@@ -12,7 +12,11 @@ const notFoundHandler: RequestHandler = (_req, res) => {
 };
 
 // Express recognizes an error handler by its four parameters.
-const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
+const errorHandler: ErrorRequestHandler = (error, req, res, next) => {
+  if (isPathError(error) && !res.headersSent) {
+    notFoundHandler(req, res, next);
+    return;
+  }
   // Do not log it: the error contains the request body, which can hold a password.
   if (isBodyError(error) && !res.headersSent) {
     const message =
@@ -29,6 +33,14 @@ const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
   }
   res.status(500).json({ error: "Internal server error" });
 };
+
+/**
+ * Recognizes the error of Express for a path parameter that cannot be decoded,
+ * such as "%E0". No resource has such a path.
+ */
+function isPathError(error: unknown): boolean {
+  return error instanceof URIError && "status" in error && error.status === 400;
+}
 
 /**
  * Recognizes the errors of express.json() that the client caused. The library
